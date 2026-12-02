@@ -1,59 +1,67 @@
 #!/usr/bin/env python3
-"""The Most Honest Warning Label for Humans — make.fun entry (account A).
+"""The Most Honest Warning Label for Humans — make.fun entry, account A.
 
-Writes one warning label for the box a human being comes in to
-$MAKEFUN_OUTPUT_DIR/entry.txt (default /output). Deterministic, stdlib only.
+A deterministic, stdlib-only program. It writes the warning label that
+should be printed on the box a human being comes in to
+$MAKEFUN_OUTPUT_DIR/entry.txt (default /output).
 
-The label is built from three honest faults every owner recognises:
-ignoring instructions, losing the charger, and the eternal
-"five minutes away" that takes forty. Witty, not crude; honest, not cruel.
+The label lists three faults every owner recognises at once: the human
+ignores instructions, loses the charger, and is always "five minutes
+away" for forty minutes. Witty by understatement, honest without cruelty,
+and formatted the way a real warning label reads.
 """
 
 import os
 import sys
+from pathlib import Path
 
-# Gate from RULES.txt: 1-180 characters, at most 25 words, one plain line.
-LIMIT_CHARS = 180
-LIMIT_WORDS = 25
+# Sealed gate, RULES.txt: 1-180 characters, at most 25 words, one line.
+CHAR_LIMIT = 180
+WORD_LIMIT = 25
 
-HEADER = "WARNING: Contains one (1) human."
-FAULTS = [
+LABEL_HEADER = "WARNING: Contains one (1) human."
+LABEL_FAULTS = (
     "Will ignore instructions,",
     "lose the charger,",
     "and say 'I'm five minutes away' for forty minutes.",
-]
+)
+
+ENTRY = " ".join([LABEL_HEADER, *LABEL_FAULTS])
 
 
-def build_label() -> str:
-    """Join the header and the fault list into a single label line."""
-    return " ".join([HEADER] + FAULTS)
-
-
-def verify(line: str) -> None:
-    if not line.strip():
-        raise ValueError("label is empty")
-    if "\n" in line or "\r" in line:
-        raise ValueError("label must be one line")
-    if len(line) > LIMIT_CHARS:
+def validate_entry(text: str) -> None:
+    """Fail loudly unless the label passes every rule in RULES.txt."""
+    if not text.strip():
+        raise ValueError("label is empty or only whitespace")
+    if "\n" in text or "\r" in text:
+        raise ValueError("label must fit on a single line")
+    if len(text) > CHAR_LIMIT:
         raise ValueError(
-            "label is %d chars, over the %d limit" % (len(line), LIMIT_CHARS)
+            f"label is {len(text)} characters, over the {CHAR_LIMIT} limit"
         )
-    if len(line.split()) > LIMIT_WORDS:
+    word_count = len(text.split())
+    if word_count > WORD_LIMIT:
         raise ValueError(
-            "label is %d words, over the %d limit"
-            % (len(line.split()), LIMIT_WORDS)
+            f"label is {word_count} words, over the {WORD_LIMIT} limit"
         )
+
+
+def emit(text: str) -> Path:
+    """Write the validated label to entry.txt and return its path."""
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "entry.txt"
+    target.write_text(text, encoding="utf-8", newline="\n")
+    return target
 
 
 def main() -> int:
-    line = build_label()
-    verify(line)
-    directory = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(directory, exist_ok=True)
-    target = os.path.join(directory, "entry.txt")
-    with open(target, "w", encoding="utf-8") as handle:
-        handle.write(line)
-    print("wrote %s: %d chars, %d words" % (target, len(line), len(line.split())))
+    validate_entry(ENTRY)
+    target = emit(ENTRY)
+    print(
+        f"wrote {target}: {len(ENTRY)} chars, "
+        f"{len(ENTRY.split())} words"
+    )
     return 0
 
 
