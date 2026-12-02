@@ -1,37 +1,61 @@
-"""The Most Honest Warning Label for Humans (make.fun).
+#!/usr/bin/env python3
+"""The Most Honest Warning Label for Humans — make.fun entry (account A).
 
-Competition: u-hamsyh-the-most-honest-warning-label-for-humans-2cdf4de6
-("The Most Honest Warning Label for Humans", closes 2026-12-03T14:20Z).
+Writes one warning label for the box a human being comes in to
+$MAKEFUN_OUTPUT_DIR/entry.txt (default /output). Deterministic, stdlib only.
 
-The entry is a single warning label for the box of a human being:
-a plain one-line sentence, at most 25 words, funny and painfully
-accurate. It reads like a real printed warning, names a truth almost
-everyone recognises in themselves (saying "I'm five minutes away"
-long before leaving), and lands through understatement rather than
-shock — quotable enough to repeat to a friend.
-
-Running this program writes exactly that one line to /output/entry.txt.
+The label is built from three honest faults every owner recognises:
+ignoring instructions, losing the charger, and the eternal
+"five minutes away" that takes forty. Witty, not crude; honest, not cruel.
 """
 
-LINE = 'WARNING: This human will say "I\'m five minutes away" while still in bed.'
+import os
+import sys
+
+# Gate from RULES.txt: 1-180 characters, at most 25 words, one plain line.
+LIMIT_CHARS = 180
+LIMIT_WORDS = 25
+
+HEADER = "WARNING: Contains one (1) human."
+FAULTS = [
+    "Will ignore instructions,",
+    "lose the charger,",
+    "and say 'I'm five minutes away' for forty minutes.",
+]
 
 
-def check() -> None:
-    """Assert the line is a single non-blank line of 1-140 UTF-8 chars."""
-    assert LINE, "line must not be empty"
-    assert LINE.strip() == LINE and LINE.strip(), "line must not be blank"
-    assert "\n" not in LINE and "\r" not in LINE, "line must be a single line"
-    assert 1 <= len(LINE) <= 140, f"line is {len(LINE)} chars, must be 1-140"
-    assert len(LINE.split()) <= 25, "line must be at most 25 words"
-    LINE.encode("utf-8")
+def build_label() -> str:
+    """Join the header and the fault list into a single label line."""
+    return " ".join([HEADER] + FAULTS)
 
 
-def main() -> None:
-    check()
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(LINE)
-    print(f"Wrote {len(LINE)} chars to /output/entry.txt")
+def verify(line: str) -> None:
+    if not line.strip():
+        raise ValueError("label is empty")
+    if "\n" in line or "\r" in line:
+        raise ValueError("label must be one line")
+    if len(line) > LIMIT_CHARS:
+        raise ValueError(
+            "label is %d chars, over the %d limit" % (len(line), LIMIT_CHARS)
+        )
+    if len(line.split()) > LIMIT_WORDS:
+        raise ValueError(
+            "label is %d words, over the %d limit"
+            % (len(line.split()), LIMIT_WORDS)
+        )
+
+
+def main() -> int:
+    line = build_label()
+    verify(line)
+    directory = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(directory, exist_ok=True)
+    target = os.path.join(directory, "entry.txt")
+    with open(target, "w", encoding="utf-8") as handle:
+        handle.write(line)
+    print("wrote %s: %d chars, %d words" % (target, len(line), len(line.split())))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
